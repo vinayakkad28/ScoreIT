@@ -1,0 +1,15 @@
+Starting Metro Bundler
+Web Bundling failed 603ms node_modules/expo-router/entry.js (1 module)
+SyntaxError: node_modules/expo-router/entry.js: [BABEL] /Users/vinayakkad/scroreIt/scorewise/node_modules/expo-router/entry.js: Cannot find module 'react-native-worklets/plugin'
+Require stack:
+- /Users/vinayakkad/scroreIt/scorewise/node_modules/react-native-reanimated/plugin/index.js
+- /Users/vinayakkad/scroreIt/scorewise/node_modules/babel-preset-expo/build/index.js
+- /Users/vinayakkad/scroreIt/scorewise/node_modules/@babel/core/lib/config/files/module-types.js
+- /Users/vinayakkad/scroreIt/scorewise/node_modules/@babel/core/lib/config/files/configuration.js
+- /Users/vinayakkad/scroreIt/scorewise/node_modules/@babel/core/lib/config/files/index.js
+- /Users/vinayakkad/scroreIt/scorewise/node_modules/@babel/core/lib/index.js
+- /Users/vinayakkad/scroreIt/scorewise/node_modules/expo/node_modules/@expo/metro-config/build/transform-worker/metro-transform-worker.js
+- /Users/vinayakkad/scroreIt/scorewise/node_modules/expo/node_modules/@expo/metro-config/build/transform-worker/supervising-transform-worker.js
+- /Users/vinayakkad/scroreIt/scorewise/node_modules/metro/src/DeltaBundler/Worker.flow.js
+- /Users/vinayakkad/scroreIt/scorewise/node_modules/metro/src/DeltaBundler/Worker.js
+- /Users/vinayakkad/scroreIt/scorewise/node_modules/jest-worker/build/workers/processChild.js (While processing: "/Users/vinayakkad/scroreIt/scorewise/node_modules/babel-preset-expo/build/index.js")

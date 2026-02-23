@@ -1,0 +1,11 @@
+{
+    "common": {
+        "loading": "TODO",
+        "error": "TODO",
+        "retry": "TODO",
+        "save": "TODO",
+        "cancel": "TODO",
+        "done": "TODO",
+        "search": "TODO"
+    }
+}

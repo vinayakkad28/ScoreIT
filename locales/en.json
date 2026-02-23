@@ -1,0 +1,33 @@
+{
+    "common": {
+        "loading": "Loading...",
+        "error": "Error",
+        "retry": "Try again",
+        "save": "Save",
+        "cancel": "Cancel",
+        "done": "Done",
+        "search": "Search"
+    },
+    "auth": {
+        "signIn": "Sign In",
+        "signUp": "Sign Up",
+        "email": "Email",
+        "password": "Password",
+        "displayName": "Display Name"
+    },
+    "home": {
+        "liveNow": "LIVE NOW",
+        "noLiveMatches": "No live matches",
+        "comingUp": "Coming Up",
+        "seeAll": "See All",
+        "recentResults": "Recent Results"
+    },
+    "match": {
+        "timeline": "Timeline",
+        "stats": "Stats",
+        "info": "Info",
+        "venue": "Venue",
+        "date": "Date",
+        "referee": "Official"
+    }
+}
