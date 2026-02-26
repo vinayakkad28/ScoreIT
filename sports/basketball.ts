@@ -1,31 +1,20 @@
-import { SportConfig } from '../types/sport';
+import { Colors } from '../constants/colors';
 
-export const basketballConfig: SportConfig = {
-    id: 'sport-basketball',
-    name: 'Basketball',
-    slug: 'basketball',
-    template_type: 'team_simple',
-    periods: {
-        count: 4,
-        label: 'Quarter',
-        plural_label: 'Quarters',
-        duration_minutes: 12,
-        has_overtime: true,
-        overtime_label: 'Overtime',
-    },
+export const basketballConfig = {
+    slug: 'basketball', name: 'Basketball', color: Colors.basketball, icon: 'basketball',
+    template_type: 'timed_halves',
+    periods: { count: 4, label: 'Quarter', duration_minutes: 10, has_overtime: true, overtime_duration: 5 },
     scoring_actions: [
-        { id: '2pt', label: '2-Pointer', short_label: '+2', value: 2, target: 'team', category: 'score', color: '#22C55E', icon: 'basketball', requires_player: true, is_negative: false, secondary_action: null },
-        { id: '3pt', label: '3-Pointer', short_label: '+3', value: 3, target: 'team', category: 'score', color: '#3B82F6', icon: 'basketball', requires_player: true, is_negative: false, secondary_action: null },
-        { id: 'ft', label: 'Free Throw', short_label: '+1', value: 1, target: 'team', category: 'score', color: '#8B5CF6', icon: 'basketball', requires_player: true, is_negative: false, secondary_action: null },
-        { id: 'foul', label: 'Foul', short_label: 'PF', value: 0, target: 'team', category: 'card', color: '#F59E0B', icon: 'whistle', requires_player: true, is_negative: false, secondary_action: null },
-        { id: 'sub', label: 'Substitution', short_label: 'SUB', value: 0, target: 'team', category: 'substitution', color: '#06B6D4', icon: 'swap-horizontal', requires_player: true, is_negative: false, secondary_action: null },
+        { id: 'pt1', label: 'Free Throw', value: 1, category: 'score', icon: 'basketball', color: Colors.basketball, target: 'team', requires_player: true },
+        { id: 'pt2', label: '2 Pointer', value: 2, category: 'score', icon: 'basketball', color: Colors.basketball, target: 'team', requires_player: true },
+        { id: 'pt3', label: '3 Pointer', value: 3, category: 'score', icon: 'basketball', color: '#EA580C', target: 'team', requires_player: true },
+        { id: 'reb', label: 'Rebound', value: 0, category: 'stat', icon: 'arrow-up-bold', color: '#22C55E', target: 'team', requires_player: true },
+        { id: 'ast', label: 'Assist', value: 0, category: 'stat', icon: 'hand-pointing-right', color: '#3B82F6', target: 'team', requires_player: true },
+        { id: 'stl', label: 'Steal', value: 0, category: 'stat', icon: 'run-fast', color: '#A78BFA', target: 'team', requires_player: true },
+        { id: 'blk', label: 'Block', value: 0, category: 'stat', icon: 'hand-back-left', color: '#06B6D4', target: 'team', requires_player: true },
+        { id: 'foul', label: 'Foul', value: 0, category: 'foul', icon: 'whistle', color: '#F59E0B', target: 'team', requires_player: true },
+        { id: 'to', label: 'Turnover', value: 0, category: 'stat', icon: 'arrow-u-right-bottom', color: '#EF4444', target: 'team', requires_player: true },
     ],
-    score_display: { format: 'simple', separator: '–', show_period_scores: true },
-    win_condition: 'highest_score',
-    has_draws: false,
-    points_for_win: 2,
-    points_for_draw: 0,
-    points_for_loss: 1,
-    max_players: 5,
-    substitutions_allowed: null
+    score_display: { format: 'simple', separator: '-', show_time: true, show_fouls: true },
+    win_condition: 'most_points',
 };

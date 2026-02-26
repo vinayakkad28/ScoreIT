@@ -1,29 +1,59 @@
+// components/ui/EmptyState.tsx
 import React from 'react';
 import { View, Text } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { twMerge } from 'tailwind-merge';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Button } from './Button';
+import { Colors } from '../../constants/colors';
 
-interface EmptyStateProps {
-    icon?: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+export interface EmptyStateProps {
+    iconName?: keyof typeof MaterialCommunityIcons.glyphMap;
     title: string;
-    description?: string;
-    action?: React.ReactNode;
-    className?: string;
+    subtitle?: string;
+    buttonLabel?: string;
+    onButtonPress?: () => void;
 }
 
-export function EmptyState({ icon, title, description, action, className }: EmptyStateProps) {
+export function EmptyState({
+    iconName = 'folder-open-outline',
+    title,
+    subtitle,
+    buttonLabel,
+    onButtonPress
+}: EmptyStateProps) {
     return (
-        <View className={twMerge('flex-1 items-center justify-center py-12 px-6', className)}>
-            {icon && (
-                <View className="w-16 h-16 rounded-full bg-surface-dark items-center justify-center mb-4">
-                    <MaterialCommunityIcons name={icon} size={32} color="#94A3B8" />
-                </View>
+        <View className="flex-1 items-center justify-center p-6 py-12">
+            <View className="w-16 h-16 rounded-full bg-bgElevated items-center justify-center mb-4 border border-border">
+                <MaterialCommunityIcons name={iconName} size={32} color={Colors.textMuted} />
+            </View>
+
+            <Text className="text-textPrimary text-lg font-bold text-center mb-2">
+                {title}
+            </Text>
+
+            {subtitle && (
+                <Text className="text-textSecondary text-sm text-center mb-6 px-4">
+                    {subtitle}
+                </Text>
             )}
-            <Text className="text-text-primary text-[18px] font-semibold text-center mb-2">{title}</Text>
-            {description && (
-                <Text className="text-text-secondary text-[15px] text-center mb-6">{description}</Text>
+
+            {buttonLabel && onButtonPress && (
+                <Button
+                    label={buttonLabel}
+                    onPress={onButtonPress}
+                    variant="primary"
+                />
             )}
-            {action && <View>{action}</View>}
         </View>
     );
 }
+
+/* 
+Storybook Test Render:
+<EmptyState 
+  iconName="trophy-broken" 
+  title="No Matches Found" 
+  subtitle="Be the first to score a match here."
+  buttonLabel="Create Match"
+  onButtonPress={() => {}}
+/>
+*/

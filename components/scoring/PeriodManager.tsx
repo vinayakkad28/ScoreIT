@@ -23,9 +23,10 @@ export function PeriodManager() {
                 <Button
                     variant="outline"
                     onPress={nextPeriod}
-                >
-                    {currentPeriod >= (config.periods?.count || 1) ? `Start ${config.periods?.overtime_label || 'Overtime'}` : `Start Next ${config.periods?.label}`}
-                </Button>
+                    label={currentPeriod >= (config.periods?.count || 1)
+                        ? `Start ${config.periods?.overtime_label || 'Overtime'}`
+                        : `Start Next ${config.periods?.label}`}
+                />
             </View>
         </View>
     );

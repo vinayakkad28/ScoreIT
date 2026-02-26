@@ -1,29 +1,14 @@
-import { SportConfig } from '../types/sport';
+import { Colors } from '../constants/colors';
 
-export const badmintonConfig: SportConfig = {
-    id: 'sport-badminton',
-    name: 'Badminton',
-    slug: 'badminton',
-    template_type: 'individual_head2head',
-    periods: {
-        count: 3,
-        label: 'Game',
-        plural_label: 'Games',
-        duration_minutes: null,
-        has_overtime: false,
-        overtime_label: '',
-    },
+export const badmintonConfig = {
+    slug: 'badminton', name: 'Badminton', color: Colors.badminton, icon: 'badminton',
+    template_type: 'set_based',
+    periods: { count: 3, label: 'Game', target_score: 21, must_win_by: 2, max_score: 30 },
     scoring_actions: [
-        { id: 'point', label: 'Point', short_label: '+1', value: 1, target: 'participant', category: 'score', color: '#22C55E', icon: 'badminton', requires_player: false, is_negative: false, secondary_action: null },
-        { id: 'fault', label: 'Fault', short_label: 'FLT', value: 1, target: 'opponent', category: 'score', color: '#EF4444', icon: 'alert-circle', requires_player: false, is_negative: false, secondary_action: null },
-        { id: 'challenge', label: 'Challenge', short_label: 'CHL', value: 0, target: 'participant', category: 'event', color: '#F59E0B', icon: 'eye-check', requires_player: false, is_negative: false, secondary_action: null },
+        { id: 'point', label: 'Point', value: 1, category: 'score', icon: 'badminton', color: Colors.badminton, target: 'team' },
+        { id: 'serve_fault', label: 'Serve Fault', value: 1, category: 'foul', icon: 'close', color: '#EF4444', target: 'opponent' },
+        { id: 'net_point', label: 'Net Point', value: 1, category: 'score', icon: 'badminton', color: '#22C55E', target: 'team' },
     ],
-    score_display: { format: 'sets', separator: ' - ', show_period_scores: true },
-    win_condition: 'sets',
-    has_draws: false,
-    points_for_win: 1,
-    points_for_draw: 0,
-    points_for_loss: 0,
-    max_players: 2,
-    substitutions_allowed: 0
+    score_display: { format: 'simple', separator: '-' },
+    win_condition: 'most_sets',
 };

@@ -1,11 +1,21 @@
 {
-    "common": {
-        "loading": "TODO",
-        "error": "TODO",
-        "retry": "TODO",
-        "save": "TODO",
-        "cancel": "TODO",
-        "done": "TODO",
-        "search": "TODO"
+    "welcome": {
+        "title": "مرحباً بعودتك",
+        "subtitle": "تسجيل الدخول إلى حسابك",
+        "getStarted": "البدء",
+        "signIn": "تسجيل الدخول"
+    },
+    "home": {
+        "title": "الرئيسية",
+        "liveMatches": "مباريات مباشرة",
+        "recentResults": "النتائج الأخيرة"
+    },
+    "match": {
+        "live": "مباشر",
+        "upcoming": "قادم",
+        "completed": "مكتمل",
+        "home": "المضيف",
+        "away": "الضيف",
+        "finalScore": "النتيجة النهائية"
     }
 }

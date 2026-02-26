@@ -1,33 +1,18 @@
-import { SportConfig } from '../types/sport';
+import { Colors } from '../constants/colors';
 
-export const rugbyConfig: SportConfig = {
-    id: 'sport-rugby',
-    name: 'Rugby Union',
-    slug: 'rugby_union',
-    template_type: 'team_simple',
-    periods: {
-        count: 2,
-        label: 'Half',
-        plural_label: 'Halves',
-        duration_minutes: 40,
-        has_overtime: true,
-        overtime_label: 'Extra Time',
-    },
+export const rugbyConfig = {
+    slug: 'rugby', name: 'Rugby Union', color: Colors.rugby, icon: 'rugby',
+    template_type: 'half_based_contact',
+    periods: { count: 2, label: 'Half', duration_minutes: 40 },
     scoring_actions: [
-        { id: 'try', label: 'Try', short_label: 'TRY', value: 5, target: 'team', category: 'score', color: '#22C55E', icon: 'rugby', requires_player: true, is_negative: false, secondary_action: null },
-        { id: 'conversion', label: 'Conversion', short_label: 'CON', value: 2, target: 'team', category: 'score', color: '#3B82F6', icon: 'goal', requires_player: true, is_negative: false, secondary_action: null },
-        { id: 'penalty', label: 'Penalty Goal', short_label: 'PEN', value: 3, target: 'team', category: 'score', color: '#8B5CF6', icon: 'target', requires_player: true, is_negative: false, secondary_action: null },
-        { id: 'drop_goal', label: 'Drop Goal', short_label: 'DG', value: 3, target: 'team', category: 'score', color: '#06B6D4', icon: 'football-helmet', requires_player: true, is_negative: false, secondary_action: null },
-        { id: 'yellow_card', label: 'Yellow Card', short_label: 'YC', value: 0, target: 'team', category: 'card', color: '#EAB308', icon: 'card', requires_player: true, is_negative: false, secondary_action: null },
-        { id: 'red_card', label: 'Red Card', short_label: 'RC', value: 0, target: 'team', category: 'card', color: '#EF4444', icon: 'card', requires_player: true, is_negative: false, secondary_action: null },
-        { id: 'sub', label: 'Substitution', short_label: 'SUB', value: 0, target: 'team', category: 'substitution', color: '#94A3B8', icon: 'swap-horizontal', requires_player: true, is_negative: false, secondary_action: null },
+        { id: 'try', label: 'Try', value: 5, category: 'score', icon: 'rugby', color: Colors.rugby, target: 'team', requires_player: true },
+        { id: 'conversion', label: 'Conversion', value: 2, category: 'score', icon: 'check', color: '#22C55E', target: 'team', requires_player: true },
+        { id: 'penalty_goal', label: 'Penalty Goal', value: 3, category: 'score', icon: 'bullseye-arrow', color: '#3B82F6', target: 'team', requires_player: true },
+        { id: 'drop_goal', label: 'Drop Goal', value: 3, category: 'score', icon: 'shoe-print', color: '#8B5CF6', target: 'team', requires_player: true },
+        { id: 'yellow_card', label: 'Yellow Card', value: 0, category: 'card', icon: 'card', color: '#F59E0B', target: 'team', requires_player: true },
+        { id: 'red_card', label: 'Red Card', value: 0, category: 'card', icon: 'card', color: '#EF4444', target: 'team', requires_player: true },
+        { id: 'substitute', label: 'Substitute', value: 0, category: 'event', icon: 'account-switch', color: '#6B7280', target: 'team', requires_player: true },
     ],
-    score_display: { format: 'simple', separator: ' - ', show_period_scores: false },
-    win_condition: 'highest_score',
-    has_draws: true,
-    points_for_win: 4,
-    points_for_draw: 2,
-    points_for_loss: 0,
-    max_players: 15,
-    substitutions_allowed: 8
+    score_display: { format: 'simple', separator: '-', show_time: true },
+    win_condition: 'most_points',
 };

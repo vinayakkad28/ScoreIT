@@ -29,7 +29,7 @@ export default function MyEventsScreen() {
                 <TouchableOpacity
                     className="mb-4"
                     activeOpacity={0.8}
-                    onPress={() => router.push({ pathname: '/match/score', params: { id: 'mock-live-1' } })}
+                    onPress={() => router.push('/match/live/mock-live-1')}
                 >
                     <Card className="p-4 border border-primary-light/50 bg-primary-light/5">
                         <View className="flex-row justify-between items-center mb-3">
@@ -37,7 +37,7 @@ export default function MyEventsScreen() {
                                 <MaterialCommunityIcons name="clipboard-check" size={16} color="#3B82F6" className="mr-2" />
                                 <Text className="text-primary-light font-semibold text-xs uppercase">Primary Scorekeeper</Text>
                             </View>
-                            <Badge variant="live">LIVE NOW</Badge>
+                            <Badge label="LIVE NOW" variant="status" statusType="live" />
                         </View>
 
                         <View className="flex-row justify-between items-center mb-3">

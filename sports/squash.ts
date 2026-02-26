@@ -9,7 +9,7 @@ export const squashConfig: SportConfig = {
         count: 5,
         label: 'Game',
         plural_label: 'Games',
-        duration_minutes: null,
+        duration_minutes: undefined,
         has_overtime: false,
         overtime_label: '',
     },

@@ -1,10 +1,11 @@
+// lib/queryClient.ts
 import { QueryClient } from '@tanstack/react-query';
 
 export const queryClient = new QueryClient({
     defaultOptions: {
         queries: {
             retry: 2,
-            staleTime: 1000 * 60, // 1 minute
+            staleTime: 30 * 1000, // 30 seconds
         },
     },
 });

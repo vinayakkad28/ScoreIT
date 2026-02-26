@@ -9,7 +9,7 @@ export const baseballConfig: SportConfig = {
         count: 9,
         label: 'Inning',
         plural_label: 'Innings',
-        duration_minutes: null,
+        duration_minutes: undefined,
         has_overtime: true,
         overtime_label: 'Extra Inning',
     },

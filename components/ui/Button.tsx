@@ -1,88 +1,110 @@
+// components/ui/Button.tsx
 import React from 'react';
-import { TouchableOpacity, Text, TouchableOpacityProps, ActivityIndicator } from 'react-native';
+import { TouchableOpacity, Text, ActivityIndicator, StyleSheet, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { Colors } from '../../constants/colors';
+import { Typography } from '../../constants/typography';
+import { Space, Radius } from '../../constants/spacing';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
-interface ButtonProps extends TouchableOpacityProps {
-    variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'ghost';
-    size?: 'sm' | 'md' | 'lg';
+export interface ButtonProps {
+    label: string;
+    onPress: () => void;
+    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline';
+    size?: 'sm' | 'md' | 'lg' | 'xl';
     isLoading?: boolean;
+    isDisabled?: boolean;
+    fullWidth?: boolean;
     leftIcon?: React.ReactNode;
     rightIcon?: React.ReactNode;
-    textClassName?: string;
-    children: React.ReactNode;
+    className?: string; // allow tailwind override
 }
 
 export function Button({
+    label,
+    onPress,
     variant = 'primary',
     size = 'md',
     isLoading = false,
+    isDisabled = false,
+    fullWidth = false,
     leftIcon,
     rightIcon,
     className,
-    textClassName,
-    children,
-    disabled,
-    ...props
 }: ButtonProps) {
-    const baseClasses = 'flex-row items-center justify-center rounded-md';
 
-    const variantClasses = {
-        primary: 'bg-primary border border-transparent',
-        secondary: 'bg-surface-dark border border-border-dark',
-        outline: 'bg-transparent border border-border-dark',
-        danger: 'bg-danger border border-transparent',
-        ghost: 'bg-transparent border border-transparent',
+    const handlePress = () => {
+        if (isDisabled || isLoading) return;
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPress();
     };
 
-    const sizeClasses = {
-        sm: 'py-2 px-4 min-h-[40px]',
-        md: 'py-3 px-6 min-h-[48px]',
-        lg: 'py-4 px-8 min-h-[56px]',
+    const getContainerStyles = () => {
+        let base = "flex-row items-center justify-center rounded-lg";
+
+        // Size variants
+        switch (size) {
+            case 'sm': base += " px-3 py-1.5"; break;
+            case 'md': base += " px-4 py-2.5"; break;
+            case 'lg': base += " px-6 py-3.5"; break;
+            case 'xl': base += " px-8 py-4"; break;
+        }
+
+        // Color variants
+        switch (variant) {
+            case 'primary': base += " bg-brand"; break;
+            case 'secondary': base += " bg-bgElevated"; break;
+            case 'ghost': base += " bg-transparent"; break;
+            case 'danger': base += " bg-danger"; break;
+            case 'outline': base += " bg-transparent border border-border"; break;
+        }
+
+        if (fullWidth) base += " w-full";
+        if (isDisabled) base += " opacity-40";
+
+        return twMerge(base, className);
     };
 
-    const textVariantClasses = {
-        primary: 'text-text-primary text-[15px] font-semibold',
-        secondary: 'text-text-primary text-[15px] font-medium',
-        outline: 'text-text-primary text-[15px] font-medium',
-        danger: 'text-text-primary text-[15px] font-semibold',
-        ghost: 'text-text-secondary text-[15px] font-medium',
+    const getTextStyles = () => {
+        let base = "font-semibold";
+
+        switch (size) {
+            case 'sm': base += " text-xs"; break;
+            case 'md': base += " text-sm"; break;
+            case 'lg': base += " text-base"; break;
+            case 'xl': base += " text-lg"; break;
+        }
+
+        switch (variant) {
+            case 'primary': case 'danger': base += " text-textPrimary"; break;
+            case 'secondary': case 'outline': case 'ghost': base += " text-textPrimary"; break;
+        }
+
+        return base;
     };
-
-    const containerStyle = twMerge(
-        clsx(
-            baseClasses,
-            variantClasses[variant],
-            sizeClasses[size],
-            (disabled || isLoading) && 'opacity-50',
-            className
-        )
-    );
-
-    const textStyle = twMerge(
-        clsx(textVariantClasses[variant], textClassName)
-    );
 
     return (
         <TouchableOpacity
-            className={containerStyle}
-            disabled={disabled || isLoading}
-            activeOpacity={0.7}
-            {...props}
+            onPress={handlePress}
+            disabled={isDisabled || isLoading}
+            activeOpacity={0.8}
+            className={getContainerStyles()}
         >
             {isLoading ? (
-                <ActivityIndicator color={variant === 'ghost' || variant === 'outline' ? '#94A3B8' : '#ffffff'} />
+                <ActivityIndicator color={variant === 'primary' || variant === 'danger' ? '#fff' : Colors.brand} size="small" />
             ) : (
                 <>
-                    {leftIcon && <React.Fragment>{leftIcon}</React.Fragment>}
-                    {typeof children === 'string' ? (
-                        <Text className={textStyle}>{children}</Text>
-                    ) : (
-                        children
-                    )}
-                    {rightIcon && <React.Fragment>{rightIcon}</React.Fragment>}
+                    {leftIcon && <View className="mr-2">{leftIcon}</View>}
+                    <Text className={getTextStyles()}>{label}</Text>
+                    {rightIcon && <View className="ml-2">{rightIcon}</View>}
                 </>
             )}
         </TouchableOpacity>
     );
 }
+
+/* 
+Storybook Test Render:
+<Button label="Get Started" onPress={() => {}} variant="primary" size="lg" fullWidth />
+*/

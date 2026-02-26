@@ -1,11 +1,21 @@
 {
-    "common": {
-        "loading": "TODO",
-        "error": "TODO",
-        "retry": "TODO",
-        "save": "TODO",
-        "cancel": "TODO",
-        "done": "TODO",
-        "search": "TODO"
+    "welcome": {
+        "title": "वापसी पर स्वागत है",
+        "subtitle": "अपने खाते में साइन इन करें",
+        "getStarted": "शुरू करें",
+        "signIn": "साइन इन करें"
+    },
+    "home": {
+        "title": "होम",
+        "liveMatches": "लाइव मैच",
+        "recentResults": "हाल के परिणाम"
+    },
+    "match": {
+        "live": "लाइव",
+        "upcoming": "आगामी",
+        "completed": "पूरा हुआ",
+        "home": "घरेलू",
+        "away": "विपक्षी",
+        "finalScore": "अंतिम स्कोर"
     }
 }

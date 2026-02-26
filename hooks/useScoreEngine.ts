@@ -58,8 +58,8 @@ export const useScoreEngine = create<ScoreEngineState>()(
                     id: Math.random().toString(36).substring(7), // Should use UUID, temp for now
                     actionId: action.id,
                     value: action.value,
-                    isNegative: action.is_negative,
-                    target: action.target,
+                    isNegative: action.is_negative ?? false,
+                    target: action.target as ScoreEntry['target'],
                     teamId,
                     playerId,
                     timestamp: Date.now(),
@@ -73,7 +73,7 @@ export const useScoreEngine = create<ScoreEngineState>()(
                 if (action.category === 'score') {
                     // Simplistic team mapping: we need to know if teamId is home or away
                     // For now assume caller manages 'home' vs 'away' target string directly in teamId param
-                    const netValue = action.is_negative ? -action.value : action.value;
+                    const netValue = (action.is_negative ?? false) ? -action.value : action.value;
 
                     if (teamId === 'home') {
                         if (action.target === 'opponent') {
@@ -155,6 +155,8 @@ export const useScoreEngine = create<ScoreEngineState>()(
         {
             name: 'score-engine-storage',
             storage: createJSONStorage(() => AsyncStorage),
+            // Only persist the offline queue — score state must NOT bleed between matches
+            partialize: (state) => ({ offlineQueue: state.offlineQueue }),
         }
     )
 );

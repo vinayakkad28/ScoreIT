@@ -1,104 +1,98 @@
+// app/(auth)/sign-in.tsx
 import React, { useState } from 'react';
-import { View, Text, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
-import { Link, router } from 'expo-router';
-import { useForm, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
-import { supabase } from '../../lib/supabase';
-import { Input } from '../../components/ui/Input';
+import { View, Text, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Button } from '../../components/ui/Button';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useTranslation } from 'react-i18next';
-
-const signInSchema = z.object({
-    email: z.string().email('Invalid email address'),
-    password: z.string().min(1, 'Password is required'),
-});
-
-type SignInFormData = z.infer<typeof signInSchema>;
+import { Input } from '../../components/ui/Input';
+import { Colors } from '../../constants/colors';
+import { supabase } from '../../lib/supabase';
 
 export default function SignInScreen() {
-    const { t } = useTranslation();
-    const [error, setError] = useState<string | null>(null);
+    const router = useRouter();
+    const [email, setEmail] = useState('');
+    const [loading, setLoading] = useState(false);
 
-    const { control, handleSubmit, formState: { errors, isSubmitting } } = useForm<SignInFormData>({
-        resolver: zodResolver(signInSchema),
-        defaultValues: { email: '', password: '' }
-    });
+    const handleMagicLink = async () => {
+        if (!email) {
+            Alert.alert('Error', 'Please enter your email.');
+            return;
+        }
+        setLoading(true);
 
-    const onSubmit = async (data: SignInFormData) => {
-        setError(null);
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-            email: data.email,
-            password: data.password,
-        });
-
-        if (signInError) {
-            setError(signInError.message);
-        } else {
+        // DEV BYPASS: Allow UI testing locally
+        const isBypass = !process.env.EXPO_PUBLIC_SUPABASE_URL || process.env.EXPO_PUBLIC_SUPABASE_URL.includes('your_supabase_url');
+        if (isBypass) {
+            setLoading(false);
+            if (Platform.OS === 'web') {
+                window.alert('Development Mode: Supabase not configured. Redirecting to app.');
+            }
             router.replace('/(tabs)');
+            return;
+        }
+
+        const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: 'scorewise://' } });
+        setLoading(false);
+
+        if (error) {
+            Alert.alert('Error', error.message);
+        } else {
+            Alert.alert('Check your inbox', 'We sent a magic link to your email.');
         }
     };
 
     return (
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1 bg-background-dark">
+        <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            className="flex-1 bg-bg"
+        >
             <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }}>
-                <View className="mb-8 items-center">
-                    <MaterialCommunityIcons name="trophy" size={64} color="#3B82F6" className="mb-4" />
-                    <Text className="text-text-primary text-[28px] font-bold">Welcome Back</Text>
-                    <Text className="text-text-secondary mt-2 text-center">Sign in to SCOREWISE to continue.</Text>
+                <Text className="text-textPrimary text-3xl font-extrabold mb-2">Welcome back</Text>
+                <Text className="text-textSecondary text-base mb-8">Sign in to your account</Text>
+
+                <Input
+                    label="Email Address"
+                    placeholder="your@email.com"
+                    value={email}
+                    onChangeText={setEmail}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                />
+
+                <View className="mt-4">
+                    <Button
+                        label="Send Magic Link"
+                        onPress={handleMagicLink}
+                        variant="primary"
+                        size="lg"
+                        isLoading={loading}
+                        fullWidth
+                    />
                 </View>
 
-                {error && (
-                    <View className="bg-danger/20 p-3 rounded-md mb-4 border border-danger">
-                        <Text className="text-danger text-center font-medium">{error}</Text>
-                    </View>
-                )}
-
-                <Controller
-                    control={control}
-                    name="email"
-                    render={({ field: { onChange, value } }) => (
-                        <Input
-                            label={t('auth.email')}
-                            placeholder="john@example.com"
-                            keyboardType="email-address"
-                            autoCapitalize="none"
-                            value={value}
-                            onChangeText={onChange}
-                            error={errors.email?.message}
-                        />
-                    )}
-                />
-
-                <Controller
-                    control={control}
-                    name="password"
-                    render={({ field: { onChange, value } }) => (
-                        <Input
-                            label={t('auth.password')}
-                            placeholder="••••••••"
-                            secureTextEntry
-                            value={value}
-                            onChangeText={onChange}
-                            error={errors.password?.message}
-                        />
-                    )}
-                />
+                <View className="flex-row items-center my-8">
+                    <View className="flex-1 h-px bg-border" />
+                    <Text className="px-4 text-textMuted text-xs uppercase font-bold tracking-wider">OR</Text>
+                    <View className="flex-1 h-px bg-border" />
+                </View>
 
                 <Button
-                    onPress={handleSubmit(onSubmit)}
-                    isLoading={isSubmitting}
-                    className="mt-6 mb-4"
-                >
-                    {t('auth.signIn')}
-                </Button>
+                    label="Continue with Google"
+                    onPress={() => { }}
+                    variant="secondary"
+                    size="lg"
+                    fullWidth
+                    className="mb-3"
+                />
+                <Button
+                    label="Continue with Apple"
+                    onPress={() => { }}
+                    variant="secondary"
+                    size="lg"
+                    fullWidth
+                />
 
-                <View className="flex-row items-center justify-center">
-                    <Text className="text-text-secondary">Don't have an account? </Text>
-                    <Link href="/(auth)/sign-up" asChild>
-                        <Text className="text-accent font-semibold">{t('auth.signUp')}</Text>
-                    </Link>
+                <View className="mt-8 self-center">
+                    <Button label="Back to Welcome" onPress={() => router.back()} variant="ghost" />
                 </View>
             </ScrollView>
         </KeyboardAvoidingView>

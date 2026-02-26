@@ -54,9 +54,13 @@ export default function RosterManagementScreen() {
                 ))}
 
                 <View className="p-6 items-center">
-                    <Button variant="outline" className="w-full" leftIcon={<MaterialCommunityIcons name="link-variant" size={20} color="#fff" className="mr-2" />}>
-                        Invite Players via Link
-                    </Button>
+                    <Button
+                        variant="outline"
+                        label="Invite Players via Link"
+                        className="w-full"
+                        onPress={() => {}}
+                        leftIcon={<MaterialCommunityIcons name="link-variant" size={20} color="#fff" />}
+                    />
                 </View>
             </ScrollView>
         </SafeAreaView>

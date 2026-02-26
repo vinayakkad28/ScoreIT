@@ -40,9 +40,7 @@ export class ErrorBoundary extends Component<Props, State> {
                     <Text className="text-text-secondary body text-center mb-8">
                         {this.state.error?.message || 'An unexpected error occurred.'}
                     </Text>
-                    <Button onPress={this.resetError} className="w-full">
-                        Try again
-                    </Button>
+                    <Button label="Try again" onPress={this.resetError} className="w-full" />
                 </View>
             );
         }
