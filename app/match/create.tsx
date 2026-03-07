@@ -37,19 +37,35 @@ export default function CreateMatchScreen() {
             return;
         }
 
-        // Insert dummy teams for MVP (In real app, we'd search/select existing teams)
-        const { data: home } = await supabase.from('teams').insert({ name: homeTeam, sport_id: sportData.id }).select('id').single();
-        const { data: away } = await supabase.from('teams').insert({ name: awayTeam, sport_id: sportData.id }).select('id').single();
+        // Create teams (created_by required for ownership/RLS)
+        const { data: home, error: homeErr } = await supabase
+            .from('teams')
+            .insert({ name: homeTeam, sport_id: sportData.id, created_by: session!.user.id })
+            .select('id')
+            .single();
 
-        // Create the match
+        const { data: away, error: awayErr } = await supabase
+            .from('teams')
+            .insert({ name: awayTeam, sport_id: sportData.id, created_by: session!.user.id })
+            .select('id')
+            .single();
+
+        if (homeErr || awayErr || !home || !away) {
+            Alert.alert('Error', 'Failed to create teams. ' + (homeErr?.message ?? awayErr?.message ?? ''));
+            setLoading(false);
+            return;
+        }
+
+        // Create the match — is_public:true so RLS allows it to appear on home feed
         const { data: match, error } = await supabase.from('events').insert({
             sport_id: sportData.id,
             type: 'friendly',
             status: 'upcoming',
-            home_team_id: home?.id,
-            away_team_id: away?.id,
+            home_team_id: home.id,
+            away_team_id: away.id,
             created_by: session!.user.id,
             venue: venue || null,
+            is_public: true,
         }).select('id').single();
 
         setLoading(false);

@@ -19,7 +19,7 @@ export default function LiveScoringScreen() {
     const [loading, setLoading] = useState(true);
     const [matchData, setMatchData] = useState<any>(null);
 
-    const { initMatch, sportConfig, homeScore, awayScore, currentPeriod, recordAction, undoLastAction, syncOfflineLogs } = useScoreEngine();
+    const { initMatch, sportConfig, homeScore, awayScore, currentPeriod, recordAction, undoLastAction, syncOfflineLogs, nextPeriod } = useScoreEngine();
 
     useEffect(() => {
         async function fetchMatch() {
@@ -105,7 +105,22 @@ export default function LiveScoringScreen() {
                     <Text className="ml-2 font-bold text-textPrimary">Undo</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity onPress={() => { }} className="flex-row items-center p-2">
+                <TouchableOpacity
+                    onPress={() => {
+                        const nextLabel = currentPeriod >= sportConfig.periods.count
+                            ? (sportConfig.periods.overtime_label || 'Overtime')
+                            : `${sportConfig.periods.label} ${currentPeriod + 1}`;
+                        Alert.alert(
+                            `End ${sportConfig.periods.label} ${currentPeriod}`,
+                            `Advance to ${nextLabel}?`,
+                            [
+                                { text: 'Cancel', style: 'cancel' },
+                                { text: 'Confirm', onPress: () => { nextPeriod(); syncOfflineLogs(); } },
+                            ]
+                        );
+                    }}
+                    className="flex-row items-center p-2"
+                >
                     <Text className="mr-2 font-bold text-textPrimary">Next {sportConfig.periods.label}</Text>
                     <MaterialCommunityIcons name="step-forward" size={20} color={Colors.textPrimary} />
                 </TouchableOpacity>

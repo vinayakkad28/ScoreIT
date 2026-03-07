@@ -20,7 +20,7 @@ export default function HomeFeed() {
         queryFn: async () => {
             const { data, error } = await supabase
                 .from('events')
-                .select(`*, sports(name, icon_name, color)`)
+                .select(`*, sports(name, icon_name, color), home_team:home_team_id(name), away_team:away_team_id(name)`)
                 .eq('status', 'live')
                 .order('created_at', { ascending: false })
                 .limit(5);
@@ -34,7 +34,7 @@ export default function HomeFeed() {
         queryFn: async () => {
             const { data, error } = await supabase
                 .from('events')
-                .select(`*, sports(name, icon_name, color)`)
+                .select(`*, sports(name, icon_name, color), home_team:home_team_id(name), away_team:away_team_id(name)`)
                 .eq('status', 'completed')
                 .order('end_time', { ascending: false })
                 .limit(10);
@@ -86,8 +86,8 @@ export default function HomeFeed() {
                                         id={match.id}
                                         sportIcon={(match.sports as any)?.icon_name || 'trophy'}
                                         sportColor={(match.sports as any)?.color || Colors.brand}
-                                        homeTeam={{ name: 'Home Team', score: match.home_score }}
-                                        awayTeam={{ name: 'Away Team', score: match.away_score }}
+                                        homeTeam={{ name: (match.home_team as any)?.name || 'Home', score: match.home_score }}
+                                        awayTeam={{ name: (match.away_team as any)?.name || 'Away', score: match.away_score }}
                                         status="live"
                                         timeLabel="Live"
                                         onPress={() => router.push(`/match/${match.id}`)}
@@ -115,8 +115,8 @@ export default function HomeFeed() {
                                 id={match.id}
                                 sportIcon={(match.sports as any)?.icon_name || 'trophy'}
                                 sportColor={(match.sports as any)?.color || Colors.brand}
-                                homeTeam={{ name: 'Home Team', score: match.home_score }}
-                                awayTeam={{ name: 'Away Team', score: match.away_score }}
+                                homeTeam={{ name: (match.home_team as any)?.name || 'Home', score: match.home_score }}
+                                awayTeam={{ name: (match.away_team as any)?.name || 'Away', score: match.away_score }}
                                 status="completed"
                                 timeLabel="FT"
                                 onPress={() => router.push(`/match/${match.id}`)}

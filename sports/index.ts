@@ -8,6 +8,13 @@ import { volleyballConfig } from './volleyball';
 import { rugbyConfig } from './rugby';
 import { kabaddiConfig } from './kabaddi';
 import { futsalConfig } from './futsal';
+import { icehockeyConfig } from './icehockey';
+import { americanFootballConfig } from './american_football';
+import { handballConfig } from './handball';
+import { waterPoloConfig } from './water_polo';
+import { netballConfig } from './netball';
+import { baseballConfig } from './baseball';
+import { squashConfig } from './squash';
 
 export const ALL_SPORT_CONFIGS = [
     cricketConfig,
@@ -20,6 +27,13 @@ export const ALL_SPORT_CONFIGS = [
     rugbyConfig,
     kabaddiConfig,
     futsalConfig,
+    icehockeyConfig,
+    americanFootballConfig,
+    handballConfig,
+    waterPoloConfig,
+    netballConfig,
+    baseballConfig,
+    squashConfig,
 ];
 
 export function getSportConfig(slug: string) {

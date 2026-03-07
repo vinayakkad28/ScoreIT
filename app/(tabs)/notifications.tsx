@@ -1,115 +1,141 @@
-import React, { useState } from 'react';
-import { View, Text, SafeAreaView, TouchableOpacity } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { FlashList } from '@shopify/flash-list';
-import { Card } from '../../components/ui/Card';
+// app/(tabs)/notifications.tsx
+import React from 'react';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../hooks/useAuth';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { Colors } from '../../constants/colors';
 
-interface NotificationItem {
-    id: string;
-    type: 'assignment' | 'match_update' | 'dispute';
-    title: string;
-    message: string;
-    time: string;
-    read: boolean;
+const ICON_MAP: Record<string, { icon: any; color: string }> = {
+    assignment: { icon: 'clipboard-check', color: Colors.brand },
+    match_update: { icon: 'whistle', color: Colors.success },
+    dispute: { icon: 'alert-circle', color: Colors.error },
+    achievement: { icon: 'trophy', color: Colors.gold },
+    follow: { icon: 'account-plus', color: Colors.brandLight },
+};
+
+function timeAgo(dateStr: string): string {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'Just now';
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    const days = Math.floor(hrs / 24);
+    if (days < 7) return `${days}d ago`;
+    return new Date(dateStr).toLocaleDateString();
 }
 
-const mockNotifications: NotificationItem[] = [
-    {
-        id: '1',
-        type: 'assignment',
-        title: 'New Assignment',
-        message: "You've been assigned as primary scorekeeper for Real Madrid vs Barcelona.",
-        time: '2 hours ago',
-        read: false,
-    },
-    {
-        id: '2',
-        type: 'match_update',
-        title: 'Match Started',
-        message: 'Arsenal vs Man Utd has kicked off!',
-        time: 'Yesterday',
-        read: true,
-    },
-    {
-        id: '3',
-        type: 'dispute',
-        title: 'Dispute Raised',
-        message: 'A score dispute was raised in Lakers vs Celtics.',
-        time: '2 days ago',
-        read: true,
-    },
-    {
-        id: '4',
-        type: 'assignment',
-        title: 'Assignment Reminder',
-        message: 'Your assignment for upcoming match is due soon.',
-        time: '3 days ago',
-        read: true,
-    },
-    {
-        id: '5',
-        type: 'match_update',
-        title: 'Match Ended',
-        message: 'Liverpool vs Chelsea has concluded. Check results!',
-        time: '4 days ago',
-        read: true,
-    },
-];
-
 export default function NotificationsScreen() {
-    const [notifications, setNotifications] = useState<NotificationItem[]>(mockNotifications);
+    const { session } = useAuth();
+    const queryClient = useQueryClient();
 
-    const markAsRead = (id: string) => {
-        setNotifications(prev =>
-            prev.map(n => (n.id === id ? { ...n, read: true } : n))
-        );
-    };
+    const { data: notifications, isLoading } = useQuery({
+        queryKey: ['notifications', session?.user?.id],
+        enabled: !!session?.user?.id,
+        queryFn: async () => {
+            const { data, error } = await supabase
+                .from('notifications')
+                .select('*')
+                .eq('user_id', session!.user.id)
+                .order('created_at', { ascending: false })
+                .limit(30);
+            if (error) throw error;
+            return data ?? [];
+        },
+    });
 
-    const markAllAsRead = () => {
-        setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-    };
+    const markReadMutation = useMutation({
+        mutationFn: async (id: string) => {
+            await supabase.from('notifications').update({ is_read: true }).eq('id', id);
+        },
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    });
 
-    const renderItem = ({ item }: { item: NotificationItem }) => (
-        <Card
-            key={item.id}
-            className={`mx-4 mb-3 p-4 border-l-4 ${!item.read ? 'border-l-primary-light bg-surface-dark2' : 'border-l-transparent bg-surface-dark'}`}
-            onPress={() => markAsRead(item.id)}
-        >
-            <View className="flex-row">
-                <View className="mr-3 mt-1">
-                    {item.type === 'assignment' && <MaterialCommunityIcons name="clipboard-check" size={24} color="#3B82F6" />}
-                    {item.type === 'match_update' && <MaterialCommunityIcons name="whistle" size={24} color="#10B981" />}
-                    {item.type === 'dispute' && <MaterialCommunityIcons name="alert-circle" size={24} color="#EF4444" />}
-                </View>
-                <View className="flex-1">
-                    <View className="flex-row justify-between items-start mb-1">
-                        <Text className="text-text-primary font-bold">{item.title}</Text>
-                        <Text className="text-text-muted text-xs">{item.time}</Text>
-                    </View>
-                    <Text className="text-text-secondary text-sm leading-5">{item.message}</Text>
-                </View>
-            </View>
-        </Card>
-    );
+    const markAllReadMutation = useMutation({
+        mutationFn: async () => {
+            if (!session?.user?.id) return;
+            await supabase
+                .from('notifications')
+                .update({ is_read: true })
+                .eq('user_id', session.user.id)
+                .eq('is_read', false);
+        },
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    });
+
+    const unreadCount = notifications?.filter((n: any) => !n.is_read).length ?? 0;
 
     return (
-        <SafeAreaView className="flex-1 bg-background-dark">
-            <View className="flex-row justify-between items-center px-4 py-3 border-b border-border-dark">
-                <Text className="text-text-primary text-xl font-bold">Notifications</Text>
-                <TouchableOpacity onPress={markAllAsRead}>
-                    <Text className="text-primary-light font-medium">Mark All Read</Text>
-                </TouchableOpacity>
+        <SafeAreaView edges={['top']} className="flex-1 bg-bg">
+            <View className="flex-row justify-between items-center px-4 py-3 border-b border-border bg-bgSurface">
+                <View className="flex-row items-center">
+                    <Text className="text-textPrimary text-xl font-bold">Notifications</Text>
+                    {unreadCount > 0 && (
+                        <View className="ml-2 bg-brand rounded-full px-2 py-0.5">
+                            <Text className="text-white text-xs font-bold">{unreadCount}</Text>
+                        </View>
+                    )}
+                </View>
+                {unreadCount > 0 && (
+                    <TouchableOpacity onPress={() => markAllReadMutation.mutate()}>
+                        <Text className="text-brandLight text-sm font-semibold">Mark All Read</Text>
+                    </TouchableOpacity>
+                )}
             </View>
 
-            <View className="flex-1">
-                <FlashList
-                    data={notifications}
-                    renderItem={renderItem}
-                    // @ts-ignore
-                    estimatedItemSize={100}
-                    contentContainerStyle={{ paddingTop: 16, paddingBottom: 24 }}
+            {isLoading ? (
+                <View className="flex-1 items-center justify-center">
+                    <ActivityIndicator color={Colors.brand} />
+                </View>
+            ) : !notifications?.length ? (
+                <EmptyState
+                    iconName="bell-outline"
+                    title="No notifications"
+                    subtitle="You'll see match updates, assignments, and more here."
                 />
-            </View>
+            ) : (
+                <ScrollView className="flex-1 pt-2">
+                    {notifications.map((notif: any) => {
+                        const iconInfo = ICON_MAP[notif.type] ?? { icon: 'bell', color: Colors.textMuted };
+                        return (
+                            <TouchableOpacity
+                                key={notif.id}
+                                onPress={() => !notif.is_read && markReadMutation.mutate(notif.id)}
+                                className={`flex-row items-start mx-4 mb-3 p-4 rounded-xl border ${
+                                    !notif.is_read
+                                        ? 'bg-brand/5 border-brand/20'
+                                        : 'bg-bgSurface border-border'
+                                }`}
+                                activeOpacity={notif.is_read ? 1 : 0.7}
+                            >
+                                <View
+                                    className="w-10 h-10 rounded-full items-center justify-center mr-3 mt-0.5"
+                                    style={{ backgroundColor: iconInfo.color + '20' }}
+                                >
+                                    <MaterialCommunityIcons name={iconInfo.icon} size={20} color={iconInfo.color} />
+                                </View>
+                                <View className="flex-1">
+                                    <View className="flex-row justify-between items-start mb-1">
+                                        <Text className="text-textPrimary font-bold text-sm flex-1 mr-2">
+                                            {notif.title}
+                                        </Text>
+                                        <Text className="text-textMuted text-xs">{timeAgo(notif.created_at)}</Text>
+                                    </View>
+                                    <Text className="text-textSecondary text-sm leading-5">{notif.body}</Text>
+                                </View>
+                                {!notif.is_read && (
+                                    <View className="w-2 h-2 rounded-full bg-brand mt-2 ml-2" />
+                                )}
+                            </TouchableOpacity>
+                        );
+                    })}
+                    <View className="h-8" />
+                </ScrollView>
+            )}
         </SafeAreaView>
     );
 }

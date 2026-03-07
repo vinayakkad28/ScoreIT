@@ -1,6 +1,6 @@
 // app/discover/ground/[id].tsx
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '../../../constants/colors';
@@ -54,7 +54,12 @@ export default function GroundDetailScreen() {
             </ScrollView>
 
             <View className="p-4 border-t border-border bg-bgSurface">
-                <Button label="Book Slot ($40/hr)" onPress={() => { }} size="xl" fullWidth />
+                <Button
+                    label="Book Slot ($40/hr)"
+                    onPress={() => Alert.alert('Coming Soon', 'Online slot booking will be available in a future update. Please contact the ground owner directly.')}
+                    size="xl"
+                    fullWidth
+                />
             </View>
         </SafeAreaView>
     );

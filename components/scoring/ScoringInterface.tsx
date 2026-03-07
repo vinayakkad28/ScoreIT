@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { useScoreEngine } from '../../hooks/useScoreEngine';
+import { useScoreEngine } from '../../stores/scoreEngine';
 import { ActionButton } from './ActionButton';
 import { ScoringAction } from '../../types/sport';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -15,12 +15,12 @@ interface ScoringInterfaceProps {
 
 export function ScoringInterface({ homeTeamName = 'Home', awayTeamName = 'Away', onEventEnd }: ScoringInterfaceProps) {
     const {
-        config,
+        sportConfig: config,
         homeScore,
         awayScore,
         currentPeriod,
         timeline,
-        offlineQueue,
+        unsyncedLogs: offlineQueue,
         recordAction,
         undoLastAction,
         nextPeriod,
@@ -179,11 +179,11 @@ export function ScoringInterface({ homeTeamName = 'Home', awayTeamName = 'Away',
                         <Text className="text-textMuted text-xs font-semibold uppercase tracking-wider mb-2">Recent</Text>
                         {recentEvents.map((entry) => (
                             <View key={entry.id} className="flex-row items-center py-1.5">
-                                <View className={`w-1.5 h-1.5 rounded-full mr-2 ${entry.teamId === 'home' ? 'bg-brandLight' : 'bg-danger'}`} />
+                                <View className={`w-1.5 h-1.5 rounded-full mr-2 ${entry.target_side === 'home' ? 'bg-brandLight' : 'bg-danger'}`} />
                                 <Text className="text-textSecondary text-sm">
-                                    {entry.teamId === 'home' ? homeTeamName : awayTeamName}
+                                    {entry.target_side === 'home' ? homeTeamName : awayTeamName}
                                     {' · '}
-                                    {entry.actionId}
+                                    {entry.action_label}
                                 </Text>
                             </View>
                         ))}

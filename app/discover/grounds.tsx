@@ -1,17 +1,36 @@
 // app/discover/grounds.tsx
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useQuery } from '@tanstack/react-query';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Colors } from '../../constants/colors';
 import { SearchBar } from '../../components/ui/SearchBar';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Button } from '../../components/ui/Button';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { supabase } from '../../lib/supabase';
 
 export default function GroundsScreen() {
     const router = useRouter();
     const [search, setSearch] = useState('');
+
+    const { data: grounds, isLoading } = useQuery({
+        queryKey: ['grounds', search],
+        queryFn: async () => {
+            let query = supabase
+                .from('grounds')
+                .select('id, name, description, price_per_hour, sport_ids, verified')
+                .order('verified', { ascending: false })
+                .limit(20);
+            if (search.trim().length >= 2) {
+                query = query.ilike('name', `%${search}%`);
+            }
+            const { data, error } = await query;
+            if (error) throw error;
+            return data;
+        },
+    });
 
     return (
         <SafeAreaView edges={['top']} className="flex-1 bg-bg">
@@ -22,7 +41,13 @@ export default function GroundsScreen() {
                     </TouchableOpacity>
                     <Text className="text-textPrimary text-xl font-bold ml-2">Book a Ground</Text>
                 </View>
-                <Button label="Map View" variant="ghost" size="sm" leftIcon={<MaterialCommunityIcons name="map" size={16} color={Colors.textPrimary} />} onPress={() => { }} />
+                <Button
+                    label="Map View"
+                    variant="ghost"
+                    size="sm"
+                    leftIcon={<MaterialCommunityIcons name="map" size={16} color={Colors.textPrimary} />}
+                    onPress={() => Alert.alert('Map View', 'Interactive map view coming in a future update.')}
+                />
             </View>
 
             <View className="p-4 bg-bgSurface border-b border-border">
@@ -30,26 +55,65 @@ export default function GroundsScreen() {
             </View>
 
             <ScrollView className="flex-1 pt-4 px-4">
-                {/* Placeholder cards */}
-                <TouchableOpacity className="bg-bgSurface border border-border rounded-xl mb-4 overflow-hidden" onPress={() => router.push('/discover/ground/1')}>
-                    <View className="h-40 bg-gray-800 items-center justify-center">
-                        <MaterialCommunityIcons name="image" size={40} color={Colors.textMuted} />
+                {isLoading && (
+                    <View className="items-center py-10">
+                        <ActivityIndicator color={Colors.brand} />
                     </View>
-                    <View className="p-4">
-                        <View className="flex-row justify-between items-start mb-2">
-                            <Text className="text-textPrimary font-bold text-lg flex-1">Downtown Turf 1</Text>
-                            <View className="flex-row items-center ml-2 bg-warning/20 px-2 py-0.5 rounded border border-warning/30">
-                                <MaterialCommunityIcons name="star" size={12} color={Colors.warning} />
-                                <Text className="text-warning text-xs font-bold ml-1">4.8</Text>
+                )}
+
+                {!isLoading && !grounds?.length && (
+                    <EmptyState
+                        iconName="map-marker-off"
+                        title="No grounds found"
+                        subtitle="Try a different search or check back later."
+                    />
+                )}
+
+                {grounds?.map(ground => (
+                    <TouchableOpacity
+                        key={ground.id}
+                        className="bg-bgSurface border border-border rounded-xl mb-4 overflow-hidden"
+                        onPress={() => router.push(`/discover/ground/${ground.id}` as any)}
+                        activeOpacity={0.7}
+                    >
+                        {/* Placeholder image area */}
+                        <View className="h-36 bg-bgElevated items-center justify-center">
+                            <MaterialCommunityIcons name="map-marker-radius" size={48} color={Colors.textMuted} />
+                        </View>
+                        <View className="p-4">
+                            <View className="flex-row justify-between items-start mb-1">
+                                <Text className="text-textPrimary font-bold text-base flex-1" numberOfLines={1}>
+                                    {ground.name}
+                                </Text>
+                                {ground.verified && (
+                                    <View className="flex-row items-center ml-2 bg-success/10 px-2 py-0.5 rounded border border-success/30">
+                                        <MaterialCommunityIcons name="check-decagram" size={12} color={Colors.success} />
+                                        <Text className="text-success text-xs font-bold ml-1">Verified</Text>
+                                    </View>
+                                )}
+                            </View>
+                            {ground.description ? (
+                                <Text className="text-textSecondary text-sm mb-2" numberOfLines={2}>
+                                    {ground.description}
+                                </Text>
+                            ) : null}
+                            <View className="flex-row items-center justify-between">
+                                <Text className="text-brandLight font-bold">
+                                    {ground.price_per_hour
+                                        ? `₹${ground.price_per_hour}/hr`
+                                        : 'Price on request'}
+                                </Text>
+                                {(ground.sport_ids as string[] | null)?.slice(0, 3).map((s: string) => (
+                                    <View key={s} className="bg-bgElevated px-2 py-0.5 rounded">
+                                        <Text className="text-textMuted text-xs capitalize">{s.replace('_', ' ')}</Text>
+                                    </View>
+                                ))}
                             </View>
                         </View>
-                        <Text className="text-textSecondary text-sm mb-3">5 Football (5v5) • 2 Cricket Nets</Text>
-                        <View className="flex-row items-center justify-between">
-                            <Text className="text-brandLight font-bold">From $40/hr</Text>
-                            <Text className="text-textMuted text-xs">2.4 km away</Text>
-                        </View>
-                    </View>
-                </TouchableOpacity>
+                    </TouchableOpacity>
+                ))}
+
+                <View className="h-8" />
             </ScrollView>
         </SafeAreaView>
     );

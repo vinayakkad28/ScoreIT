@@ -1,9 +1,30 @@
 // app/(tabs)/_layout.tsx
-import { Tabs } from 'expo-router';
+import { useEffect } from 'react';
+import { View, ActivityIndicator } from 'react-native';
+import { Tabs, useRouter } from 'expo-router';
 import { TabBar } from '../../components/ui/TabBar';
 import { Colors } from '../../constants/colors';
+import { useAuthStore } from '../../stores/authStore';
 
 export default function TabLayout() {
+    const { session, initialized } = useAuthStore();
+    const router = useRouter();
+
+    useEffect(() => {
+        if (!initialized) return;
+        if (!session) {
+            router.replace('/(auth)/welcome' as any);
+        }
+    }, [session, initialized]);
+
+    if (!initialized || !session) {
+        return (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.bg }}>
+                <ActivityIndicator color={Colors.brand} />
+            </View>
+        );
+    }
+
     return (
         <Tabs
             tabBar={(props) => <TabBar {...props} />}

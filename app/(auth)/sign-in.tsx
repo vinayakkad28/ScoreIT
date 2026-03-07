@@ -19,17 +19,6 @@ export default function SignInScreen() {
         }
         setLoading(true);
 
-        // DEV BYPASS: Allow UI testing locally
-        const isBypass = !process.env.EXPO_PUBLIC_SUPABASE_URL || process.env.EXPO_PUBLIC_SUPABASE_URL.includes('your_supabase_url');
-        if (isBypass) {
-            setLoading(false);
-            if (Platform.OS === 'web') {
-                window.alert('Development Mode: Supabase not configured. Redirecting to app.');
-            }
-            router.replace('/(tabs)');
-            return;
-        }
-
         const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: 'scorewise://' } });
         setLoading(false);
 
@@ -77,7 +66,7 @@ export default function SignInScreen() {
 
                 <Button
                     label="Continue with Google"
-                    onPress={() => { }}
+                    onPress={() => Alert.alert('Coming Soon', 'Google Sign-in will be available in a future update.')}
                     variant="secondary"
                     size="lg"
                     fullWidth
@@ -85,7 +74,7 @@ export default function SignInScreen() {
                 />
                 <Button
                     label="Continue with Apple"
-                    onPress={() => { }}
+                    onPress={() => Alert.alert('Coming Soon', 'Apple Sign-in will be available in a future update.')}
                     variant="secondary"
                     size="lg"
                     fullWidth

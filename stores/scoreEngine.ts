@@ -1,8 +1,8 @@
-// stores/scoreEngine.ts
+// stores/scoreEngine.ts — Single source of truth for live match scoring
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ScoreEntry, SportConfig, ActionCategory } from '../types';
+import { ScoreEntry, SportConfig, ScoringAction } from '../types/sport';
 import { supabase } from '../lib/supabase';
 import * as Crypto from 'expo-crypto';
 
@@ -13,14 +13,20 @@ interface ScoreEngineState {
     awayScore: number;
     currentPeriod: number;
     elapsedSeconds: number;
-    scoreLog: ScoreEntry[];
-    unsyncedLogs: ScoreEntry[];
+    timeline: ScoreEntry[];       // full action history
+    unsyncedLogs: ScoreEntry[];   // pending sync to DB
 
     // Actions
     initMatch: (matchId: string, config: SportConfig) => void;
-    recordAction: (actionId: string, targetSide: 'home' | 'away', playerId?: string) => void;
+    /** Alias for initMatch — lets ScoringInterface.tsx call initEngine */
+    initEngine: (config: SportConfig, initialHomeScore?: number, initialAwayScore?: number, initialPeriod?: number) => void;
+    /** Accepts either an action ID string or a full ScoringAction object */
+    recordAction: (actionIdOrAction: string | ScoringAction, targetSide: 'home' | 'away', playerId?: string) => void;
     undoLastAction: () => void;
+    nextPeriod: () => void;
     syncOfflineLogs: () => Promise<void>;
+    /** Alias for syncOfflineLogs */
+    syncQueue: () => Promise<void>;
     clearMatch: () => void;
 }
 
@@ -33,7 +39,7 @@ export const useScoreEngine = create<ScoreEngineState>()(
             awayScore: 0,
             currentPeriod: 1,
             elapsedSeconds: 0,
-            scoreLog: [],
+            timeline: [],
             unsyncedLogs: [],
 
             initMatch: (matchId, config) => set({
@@ -43,27 +49,47 @@ export const useScoreEngine = create<ScoreEngineState>()(
                 awayScore: 0,
                 currentPeriod: 1,
                 elapsedSeconds: 0,
-                scoreLog: [],
+                timeline: [],
                 unsyncedLogs: [],
             }),
 
-            recordAction: (actionId, targetSide, playerId) => {
-                const state = get();
-                if (!state.activeMatchId || !state.sportConfig) return;
+            initEngine: (config, initialHomeScore = 0, initialAwayScore = 0, initialPeriod = 1) => set(state => ({
+                sportConfig: config,
+                homeScore: initialHomeScore,
+                awayScore: initialAwayScore,
+                currentPeriod: initialPeriod,
+                elapsedSeconds: 0,
+                timeline: [],
+                unsyncedLogs: state.unsyncedLogs,
+            })),
 
-                const actionDef = state.sportConfig.scoring_actions.find(a => a.id === actionId);
+            recordAction: (actionIdOrAction, targetSide, playerId) => {
+                const state = get();
+                if (!state.sportConfig) return;
+
+                const actionDef: ScoringAction | undefined =
+                    typeof actionIdOrAction === 'string'
+                        ? state.sportConfig.scoring_actions.find(a => a.id === actionIdOrAction)
+                        : actionIdOrAction;
+
                 if (!actionDef) return;
 
-                const newEntry: ScoreEntry = {
+                // Own-goal / opponent target: score accrues to the other side
+                const effectiveSide: 'home' | 'away' =
+                    actionDef.target === 'opponent'
+                        ? (targetSide === 'home' ? 'away' : 'home')
+                        : targetSide;
+
+                const entry: ScoreEntry = {
                     id: Crypto.randomUUID(),
-                    event_id: state.activeMatchId,
-                    action_id: actionId,
+                    event_id: state.activeMatchId ?? '',
+                    action_id: actionDef.id,
                     action_label: actionDef.label,
                     action_category: actionDef.category,
                     target_side: targetSide,
                     player_id: playerId,
                     value: actionDef.value,
-                    is_negative: false, // Could be true for penalty deductions etc
+                    is_negative: actionDef.is_negative ?? false,
                     period: state.currentPeriod,
                     elapsed_seconds: state.elapsedSeconds,
                     client_timestamp: new Date().toISOString(),
@@ -71,89 +97,103 @@ export const useScoreEngine = create<ScoreEngineState>()(
                     is_corrected: false,
                 };
 
-                const scoreDelta = newEntry.is_negative ? -newEntry.value : newEntry.value;
-                const isHome = targetSide === 'home';
+                const scoreDelta = entry.is_negative ? -entry.value : entry.value;
+                const isScore = actionDef.category === 'score';
 
-                set((prev) => ({
-                    homeScore: isHome && actionDef.category === 'score' ? prev.homeScore + scoreDelta : prev.homeScore,
-                    awayScore: !isHome && actionDef.category === 'score' ? prev.awayScore + scoreDelta : prev.awayScore,
-                    scoreLog: [...prev.scoreLog, newEntry],
-                    unsyncedLogs: [...prev.unsyncedLogs, newEntry],
+                set(prev => ({
+                    homeScore: effectiveSide === 'home' && isScore
+                        ? prev.homeScore + scoreDelta : prev.homeScore,
+                    awayScore: effectiveSide === 'away' && isScore
+                        ? prev.awayScore + scoreDelta : prev.awayScore,
+                    timeline: [...prev.timeline, entry],
+                    unsyncedLogs: [...prev.unsyncedLogs, entry],
                 }));
 
-                // Try to sync immediately
                 get().syncOfflineLogs();
             },
 
             undoLastAction: () => {
                 const state = get();
-                if (state.scoreLog.length === 0) return;
+                if (state.timeline.length === 0) return;
 
-                const lastEntry = state.scoreLog[state.scoreLog.length - 1];
+                const lastEntry = state.timeline[state.timeline.length - 1];
+                const correctionEntry: ScoreEntry = {
+                    ...lastEntry,
+                    id: Crypto.randomUUID(),
+                    is_corrected: true,
+                };
 
-                // Mark as corrected for the backend
-                const correctionEntry = { ...lastEntry, id: Crypto.randomUUID(), is_corrected: true };
+                const actionDef = state.sportConfig?.scoring_actions.find(a => a.id === lastEntry.action_id);
+                const effectiveSide: 'home' | 'away' =
+                    actionDef?.target === 'opponent'
+                        ? (lastEntry.target_side === 'home' ? 'away' : 'home')
+                        : lastEntry.target_side;
 
-                const scoreDelta = lastEntry.is_negative ? lastEntry.value : -lastEntry.value; // Reverse the change
-                const isHome = lastEntry.target_side === 'home';
+                const scoreDelta = lastEntry.is_negative ? lastEntry.value : -lastEntry.value;
                 const isScore = lastEntry.action_category === 'score';
 
-                set((prev) => ({
-                    homeScore: isHome && isScore ? Math.max(0, prev.homeScore + scoreDelta) : prev.homeScore,
-                    awayScore: !isHome && isScore ? Math.max(0, prev.awayScore + scoreDelta) : prev.awayScore,
-                    scoreLog: prev.scoreLog.slice(0, -1),
-                    // We queue the correction to negate it on the server
+                set(prev => ({
+                    homeScore: effectiveSide === 'home' && isScore
+                        ? Math.max(0, prev.homeScore + scoreDelta) : prev.homeScore,
+                    awayScore: effectiveSide === 'away' && isScore
+                        ? Math.max(0, prev.awayScore + scoreDelta) : prev.awayScore,
+                    timeline: prev.timeline.slice(0, -1),
                     unsyncedLogs: [...prev.unsyncedLogs, correctionEntry],
                 }));
 
                 get().syncOfflineLogs();
             },
 
+            nextPeriod: () => set(state => ({ currentPeriod: state.currentPeriod + 1 })),
+
             syncOfflineLogs: async () => {
                 const state = get();
                 if (state.unsyncedLogs.length === 0) return;
 
                 try {
-                    // Attempt to insert records via Supabase RPC or direct insert
                     const { error } = await supabase.from('score_entries').insert(
                         state.unsyncedLogs.map(log => ({
                             ...log,
-                            synced_from_offline: true // Mark as delayed sync if it was in queue
+                            synced_from_offline: true,
                         }))
                     );
 
                     if (!error) {
-                        // Update match score in DB
-                        await supabase.from('events').update({
-                            home_score: state.homeScore,
-                            away_score: state.awayScore,
-                            current_period: state.currentPeriod,
-                            elapsed_seconds: state.elapsedSeconds
-                        }).eq('id', state.activeMatchId);
-
-                        // Clear queue on success
+                        if (state.activeMatchId) {
+                            await supabase.from('events').update({
+                                home_score: state.homeScore,
+                                away_score: state.awayScore,
+                                current_period: state.currentPeriod,
+                                elapsed_seconds: state.elapsedSeconds,
+                            }).eq('id', state.activeMatchId);
+                        }
                         set({ unsyncedLogs: [] });
                     } else {
-                        console.error('Sync failed:', error);
+                        console.error('Sync failed:', error.message);
                     }
                 } catch (err) {
-                    // If network fails, leave in unsyncedLogs
-                    console.log('Network unavailable, will sync later.', err);
+                    console.log('Network unavailable, will retry sync later.');
                 }
             },
+
+            syncQueue: async () => get().syncOfflineLogs(),
 
             clearMatch: () => set({
                 activeMatchId: null,
                 sportConfig: null,
                 homeScore: 0,
                 awayScore: 0,
-                scoreLog: [],
-                unsyncedLogs: []
-            })
+                currentPeriod: 1,
+                elapsedSeconds: 0,
+                timeline: [],
+                unsyncedLogs: [],
+            }),
         }),
         {
             name: 'scorewise-score-engine',
             storage: createJSONStorage(() => AsyncStorage),
+            // Only persist the offline queue — live scores must not bleed between sessions
+            partialize: state => ({ unsyncedLogs: state.unsyncedLogs }),
         }
     )
 );

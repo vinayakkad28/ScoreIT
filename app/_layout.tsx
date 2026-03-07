@@ -1,6 +1,6 @@
 // app/_layout.tsx
 import '../global.css';
-import { Stack, Redirect } from 'expo-router';
+import { Stack } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { I18nextProvider } from 'react-i18next';
@@ -11,15 +11,9 @@ import i18n from '../lib/i18n';
 import { useAuth } from '../hooks/useAuth';
 
 export default function RootLayout() {
-    const { session, initialized } = useAuth();
-
-    if (!initialized) {
-        return null; // Splash screen while session resolves
-    }
-
-    if (!session) {
-        return <Redirect href="/(auth)/welcome" />;
-    }
+    // Initialize auth listener at the root so it runs for the full app lifecycle.
+    // Redirect logic lives in child layouts where navigation is already ready.
+    useAuth();
 
     return (
         <SafeAreaProvider>

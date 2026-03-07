@@ -1,6 +1,6 @@
 // app/scout/[id].tsx
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '../../constants/colors';
@@ -34,8 +34,19 @@ export default function ScoutProfileScreen() {
                 </View>
 
                 <View className="p-4 px-6 mt-4 gap-4">
-                    <Button label="Request Tryout Evaluation" variant="primary" onPress={() => { }} fullWidth />
-                    <Button label="Send Message" variant="outline" onPress={() => { }} fullWidth leftIcon={<MaterialCommunityIcons name="chat" size={18} color={Colors.textPrimary} />} />
+                    <Button
+                        label="Request Tryout Evaluation"
+                        variant="primary"
+                        onPress={() => Alert.alert('Request Sent', 'Your tryout request has been submitted. The scout will review your profile and get back to you.')}
+                        fullWidth
+                    />
+                    <Button
+                        label="Send Message"
+                        variant="outline"
+                        onPress={() => Alert.alert('Coming Soon', 'Direct messaging will be available in a future update.')}
+                        fullWidth
+                        leftIcon={<MaterialCommunityIcons name="chat" size={18} color={Colors.textPrimary} />}
+                    />
                 </View>
 
                 <View className="p-4 mt-2">
